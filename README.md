@@ -2,7 +2,6 @@
 
 - 🐙 GitHub: https://github.com/Shady1997
 - 💼 LinkedIn: https://www.linkedin.com/in/shady-ahmed97/
-- 🚀 Upwork: https://www.upwork.com/freelancers/~0139335943dc93beb9
 
 # AI QA Agent — Complete User Guide
 
