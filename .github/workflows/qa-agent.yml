@@ -1,0 +1,93 @@
+name: AI QA Agent Pipeline
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+      - develop
+
+  pull_request:
+    branches:
+      - main
+      - develop
+
+jobs:
+
+  qa-agent:
+    runs-on: ubuntu-latest
+
+    env:
+      PYTHONUNBUFFERED: 1
+
+      # Ollama model
+      OLLAMA_MODEL: llama3
+
+      # Jira
+      JIRA_URL: ${{ secrets.JIRA_URL }}
+      JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+
+    steps:
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Create virtual environment
+        run: uv venv
+
+      - name: Install dependencies
+        run: |
+          uv pip install -r requirements.txt
+
+      # OPTIONAL
+      # Needed if using local Ollama in GitHub runner
+      - name: Install Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+
+      - name: Start Ollama service
+        run: |
+          ollama serve &
+          sleep 10
+
+      - name: Pull model
+        run: |
+          ollama pull llama3
+
+      - name: Create folders
+        run: |
+          mkdir -p converted
+          mkdir -p analysis
+          mkdir -p tests
+
+      - name: Run QA Agent
+        run: |
+          . .venv/bin/activate
+          python -m app.main
+
+      - name: Upload Analysis Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-analysis
+          path: |
+            analysis/
+            tests/
+            converted/
+
+      - name: Upload Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-agent-logs
+          path: |
+            *.log
